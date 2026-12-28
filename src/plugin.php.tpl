@@ -35,6 +35,7 @@ add_action(
 		define( 'HOLO_IMAGE_STYLES_FILE', __FILE__ );
 		require __DIR__ . '/inc/class-plugin.php';
 		\HoloImageStyles\Plugin::instance();
+{{EDITION_BOOT}}
 	},
 	{{PRIORITY}}
 );

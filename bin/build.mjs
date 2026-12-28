@@ -8,7 +8,7 @@
  *  3. css/base.css, css/editor.css, css/families/*.css (variant blocks cut by tier, minified)
  *  4. textures/ (whitelist: only files referenced by included variants)
  *  5. {slug}.php from src/plugin.php.tpl
- *  6. inc/ (src/php), build/ (wp-scripts output), languages/, readme.txt, uninstall.php (free only)
+ *  6. inc/ (src/php; class-edition.php is all only), build/ (wp-scripts output), languages/, readme.txt, uninstall.php (free only)
  *  7. zip
  *  8. verify the output; exit 1 on failure
  */
@@ -136,6 +136,13 @@ register_activation_hook(
 );
 `
 		: '';
+// The class holding the updater and the "delete free" notice is loaded by the All Effects main file only.
+const editionBoot =
+	edition === 'all'
+		? `		require __DIR__ . '/inc/class-edition.php';
+		( new \\HoloImageStyles\\Edition() )->register();
+`
+		: '';
 const main = tpl
 	.replace( /\{\{NAME\}\}/g, cfg.name )
 	.replace( /\{\{VERSION\}\}/g, version )
@@ -146,11 +153,15 @@ const main = tpl
 		/\{\{UPDATE_URI\}\}\n/g,
 		edition === 'all' ? ` * Update URI:        ${ UPDATE_URI }\n` : ''
 	)
+	.replace( /\{\{EDITION_BOOT\}\}\n/g, () => editionBoot )
 	.replace( /\{\{ACTIVATION\}\}\n?/g, activation );
 fs.writeFileSync( path.join( OUT, `${ cfg.slug }.php` ), main );
 
 // 6. Copy the rest.
 copyDir( path.join( SRC, 'php' ), path.join( OUT, 'inc' ) );
+if ( edition === 'free' ) {
+	rmrf( path.join( OUT, 'inc', 'class-edition.php' ) );
+}
 copyDir( path.join( ROOT, 'build' ), path.join( OUT, 'build' ) );
 copyDir( path.join( ROOT, 'languages' ), path.join( OUT, 'languages' ) );
 for ( const f of [ 'readme.txt', 'LICENSE' ] ) {
@@ -174,6 +185,21 @@ const problems = [];
 const mainSrc = fs.readFileSync( path.join( OUT, `${ cfg.slug }.php` ), 'utf8' );
 if ( edition === 'free' && /Update URI/.test( mainSrc ) ) {
 	problems.push( 'free edition must not have an Update URI header.' );
+}
+if ( edition === 'free' ) {
+	// WordPress.org rejects plugins that ship their own updater, even when it is inactive.
+	const phpFiles = fs
+		.readdirSync( path.join( OUT, 'inc' ) )
+		.filter( ( f ) => f.endsWith( '.php' ) )
+		.map( ( f ) => path.join( OUT, 'inc', f ) );
+	for ( const file of [ path.join( OUT, `${ cfg.slug }.php` ), ...phpFiles ] ) {
+		if ( /class-edition|new\s+\S*Edition\b|update_plugins|plugins_api|upgrader_process_complete/.test( fs.readFileSync( file, 'utf8' ) ) ) {
+			problems.push( `free edition contains update code: ${ path.relative( OUT, file ) }.` );
+		}
+	}
+}
+if ( edition === 'all' && ! /class-edition\.php'/.test( mainSrc ) ) {
+	problems.push( 'all edition must load class-edition.php.' );
 }
 if ( edition === 'all' && ! /Update URI/.test( mainSrc ) ) {
 	problems.push( 'all edition must have an Update URI header.' );
@@ -223,7 +249,7 @@ for ( const [ key, v ] of Object.entries( ledger.variants ) ) {
 		}
 	}
 }
-for ( const f of [ 'build/view.js', 'build/editor.js', 'inc/class-plugin.php', 'inc/class-render.php', 'inc/class-variants.php', 'inc/class-editor.php', 'inc/class-edition.php', 'css/base.css', 'css/editor.css', 'css/editor-ui.css' ] ) {
+for ( const f of [ 'build/view.js', 'build/editor.js', 'inc/class-plugin.php', 'inc/class-render.php', 'inc/class-variants.php', 'inc/class-editor.php', ...( edition === 'all' ? [ 'inc/class-edition.php' ] : [] ), 'css/base.css', 'css/editor.css', 'css/editor-ui.css' ] ) {
 	if ( ! fs.existsSync( path.join( OUT, f ) ) ) {
 		problems.push( `required file missing: ${ f } (run "npm run build" first?)` );
 	}

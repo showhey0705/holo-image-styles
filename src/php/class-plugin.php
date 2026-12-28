@@ -12,7 +12,6 @@ defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/class-variants.php';
 require_once __DIR__ . '/class-render.php';
 require_once __DIR__ . '/class-editor.php';
-require_once __DIR__ . '/class-edition.php';
 
 /**
  * Singleton entry point (created from the main plugin file on plugins_loaded).
@@ -73,7 +72,6 @@ final class Plugin {
 		add_action( 'init', [ $this, 'register_assets_and_styles' ] );
 		( new Render() )->register();
 		( new Editor() )->register();
-		( new Edition() )->register();
 	}
 
 	/**
