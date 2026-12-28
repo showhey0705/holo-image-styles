@@ -10,7 +10,8 @@ namespace HoloImageStyles;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Everything that differs between the two editions at runtime lives here.
+ * All Effects only: bin/build.mjs leaves this file out of the free edition, because
+ * WordPress.org does not accept plugins that ship their own updater.
  */
 final class Edition {
 

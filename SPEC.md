@@ -45,7 +45,7 @@ holo-image-styles/                      ← GitHub 1 つ。公開で良い
 │  │  ├─ class-variants.php             ← variants.php の読み込みと検証
 │  │  ├─ class-render.php               ← render_block 注入（§4）
 │  │  ├─ class-editor.php               ← 属性登録・エディタ用アセット
-│  │  ├─ class-edition.php              ← 乗り換え・削除ボタン・更新（§7, §8）
+│  │  ├─ class-edition.php              ← 乗り換え・削除ボタン・更新（§7, §8）。All 版だけに同梱
 │  │  └─ class-abilities.php            ← Abilities API（任意・§10）
 │  ├─ css/
 │  │  ├─ base.css                       ← @property, ラッパー, glare 既定, reduced-motion
@@ -448,6 +448,8 @@ register_activation_hook( __FILE__, static function ( $network_wide ) {
 ```
 
 ### 7.3 「無料版を削除」ボタン `class-edition.php`
+
+- `class-edition.php` は All 版の main ファイルだけが読み込む。無料版の zip には入れない（WordPress.org は自前の更新コードの同梱を認めないため。`bin/build.mjs` が検証する）。
 
 - `admin_notices`（マルチサイトは `network_admin_notices`）で、`HOLO_EDITION === 'all'` かつ transient あり かつ無料版のファイルが存在 かつ `current_user_can( 'delete_plugins' )` のとき表示。
 - `WP_Filesystem` の method が `direct` でない場合は **ボタンを出さず**「プラグイン一覧から Holo Image Styles（無料版）を削除してください」と 1 行。
